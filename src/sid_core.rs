@@ -705,6 +705,27 @@ impl SidCore {
         self.external_high = idle;
         self.mixed = 0.;
     }
+    /// Opens the core on `$D415-$D418` (`mixer`) and lets it settle: the power-on
+    /// envelopes ($AA) release, and the output stage starts at the idle level of
+    /// that volume, so the first samples carry no step (the voices' DC, the 8580's
+    /// `VOICE_DC_8580`, the 6581's mixer DC scale with the volume).
+    pub fn settle_on_mixer(&mut self, mixer: &[u8], cycles: u32) {
+        for (offset, value) in mixer.iter().enumerate() {
+            self.write(0x15 + offset as u8, *value);
+        }
+        self.output_enabled = false;
+        for _ in 0..cycles {
+            self.clock();
+        }
+        for index in 0..3 {
+            self.voice_samples[index] = self.render_voice(index);
+        }
+        self.settle_output();
+        self.set_output_enabled(true);
+        self.bus_ttl = 0;
+        self.bus_value = 0;
+    }
+
     pub fn write(&mut self, register: u8, value: u8) {
         if register >= 32 {
             return;

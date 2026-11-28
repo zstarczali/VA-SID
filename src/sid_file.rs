@@ -402,10 +402,10 @@ impl SidFilePlayer {
         machine.cia1.write(0x04, timer as u8);
         machine.cia1.write(0x05, (timer >> 8) as u8);
         machine.cia1.write(0x0e, 0x01);
-        machine.sid.write(0x18, 0x0f);
+        machine.sid.settle_on_mixer(&[0, 0, 0, 0x0f]);
         machine.sid_regs[0x18] = 0x0f;
         for sid in &mut machine.extra_sids {
-            sid.core.write(0x18, 0x0f);
+            sid.core.settle_on_mixer(&[0, 0, 0, 0x0f]);
             sid.regs[0x18] = 0x0f;
         }
         let raster_play = !rsid && play_address != 0 && !cia_speed;

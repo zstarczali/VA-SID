@@ -466,27 +466,31 @@ mod sid_preview_tests {
     /// slowest attack the voice is silent in its first 10 ms, so whatever sounds there
     /// is the click of the opening. The end of the buffer has to reach silence too.
     #[test]
-    fn a_note_preview_on_resid_opens_and_ends_without_a_click() {
-        for model in ["6581", "8580"] {
-            for filter in [0x00, 0x1f] {
-                let mut frame = note_frame(0x1a, 0);
-                frame[5] = 0xf0;
-                frame[0x17] = filter;
-                frame[0x18] = 0x1f;
-                let pcm = render_sid_preview(SidPreviewPayload {
-                    digi_boost: false,
-                    engine: "resid".into(),
-                    sample_rate: 44_100,
-                    model: model.into(),
-                    session_id: None,
-                    ntsc: false,
-                    frames: vec![frame; 2],
-                })
-                .map(|pcm| decode(&pcm))
-                .unwrap();
-                let peak = pcm[..441].iter().map(|sample| i32::from(*sample).abs()).max().unwrap();
-                assert!(peak < 50, "{model} filter {filter:#x}: click of {peak}");
-                assert_eq!(*pcm.last().unwrap(), 0, "{model} filter {filter:#x}");
+    fn a_note_preview_opens_and_ends_without_a_click() {
+        // VA SID Core settles on the mixer too: its power-on envelopes and the voice DC
+        // made a step of 5 000 - 10 000 at the first $D418 write before
+        for (engine, limit) in [("resid", 50), ("va-core", 120)] {
+            for model in ["6581", "8580"] {
+                for filter in [0x00, 0x1f] {
+                    let mut frame = note_frame(0x1a, 0);
+                    frame[5] = 0xf0;
+                    frame[0x17] = filter;
+                    frame[0x18] = 0x1f;
+                    let pcm = render_sid_preview(SidPreviewPayload {
+                        digi_boost: false,
+                        engine: engine.into(),
+                        sample_rate: 44_100,
+                        model: model.into(),
+                        session_id: None,
+                        ntsc: false,
+                        frames: vec![frame; 2],
+                    })
+                    .map(|pcm| decode(&pcm))
+                    .unwrap();
+                    let peak = pcm[..441].iter().map(|sample| i32::from(*sample).abs()).max().unwrap();
+                    assert!(peak < limit, "{engine} {model} filter {filter:#x}: click of {peak}");
+                    assert_eq!(*pcm.last().unwrap(), 0, "{engine} {model} filter {filter:#x}");
+                }
             }
         }
     }

@@ -177,6 +177,9 @@ impl SidChip {
     /// stops short of zero (up to 905 of 32768 on the 6581), a step at the start of a
     /// buffer, so that idle level is taken off.
     pub fn settle_on_mixer(&mut self, mixer: &[u8]) {
+        if let SidChip::VaCore(core) = self {
+            core.settle_on_mixer(mixer, RESID_SETTLE_CYCLES);
+        }
         if let SidChip::Resid(chip) = self {
             for (offset, value) in mixer.iter().enumerate() {
                 chip.write(0x15 + offset as u8, *value);
